@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Pedidos Colada Morada</title>
+  <style>
+    body{font-family:system-ui,Segoe UI,Helvetica,Arial;display:flex;align-items:center;justify-content:center;min-height:100vh;background:#fafafa}
+    .card{width:100%;max-width:420px;background:#fff;padding:18px;border-radius:12px;box-shadow:0 6px 20px rgba(0,0,0,.08)}
+    label{display:block;margin-top:10px;font-weight:600}
+    input,select,button,textarea{width:100%;padding:10px;margin-top:6px;border-radius:8px;border:1px solid #ddd}
+    .row{display:flex;gap:8px}
+    .small{flex:1}
+    .hint{font-size:.9rem;color:#666;margin-top:6px}
+    button{background:#075E54;color:#fff;border:0;cursor:pointer;margin-top:12px}
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h2>Orden - Colada Morada</h2>
+    <p class="hint">Precio por unidad: $3.50 — Pedidos cierran los viernes.</p>
+
+    <label>Nombre</label>
+    <input id="name" placeholder="Tu nombre" required />
+
+    <label>Teléfono (opcional)</label>
+    <input id="phone" placeholder="Tu WhatsApp (ej. 0991234567)" />
+
+    <label>Cantidad</label>
+    <input id="quantity" type="number" min="1" value="1" />
+
+    <label>Ubicación (elige una)</label>
+    <div class="row">
+      <button id="getLocation" type="button">Enviar mi ubicación actual</button>
+      <input id="gmLink" class="small" placeholder="O pega enlace de Google Maps aquí" />
+    </div>
+    <p class="hint">Si das permiso, el navegador sugerirá la ubicación. Si no, pega el enlace de Google Maps.</p>
+
+    <label>Observaciones (opcional)</label>
+    <textarea id="notes" rows="3" placeholder="Ej: entregar a partir de las 5pm"></textarea>
+
+    <button id="send">Enviar pedido vía WhatsApp</button>
+  </div>
+
+<script>
+const YOUR_PHONE = "593981112611"; // reemplaza: ejemplo "593987654321"
+
+const el = id => document.getElementById(id);
+
+el('getLocation').addEventListener('click', async () => {
+  if (!navigator.geolocation) return alert('Tu navegador no soporta geolocalización.');
+  el('getLocation').disabled = true; el('getLocation').textContent = 'Solicitando...';
+  navigator.geolocation.getCurrentPosition(pos => {
+    const lat = pos.coords.latitude.toFixed(6), lng = pos.coords.longitude.toFixed(6);
+    const maps = `https://www.google.com/maps?q=${lat},${lng}`;
+    el('gmLink').value = maps;
+    el('getLocation').disabled = false; el('getLocation').textContent = 'Enviar mi ubicación actual';
+  }, err => {
+    alert('No se pudo obtener la ubicación. Puedes pegar el enlace de Google Maps.');
+    el('getLocation').disabled = false; el('getLocation').textContent = 'Enviar mi ubicación actual';
+  }, {timeout:10000});
+});
+
+el('send').addEventListener('click', () => {
+  const name = el('name').value.trim();
+  const userPhone = el('phone').value.trim();
+  const qty = el('quantity').value || 1;
+  const gm = el('gmLink').value.trim();
+  const notes = el('notes').value.trim();
+
+  if (!name) return alert('Escriba su nombre.');
+
+  // construir mensaje
+  let msg = `Pedido de Colada Morada\nNombre: ${name}\nCantidad: ${qty}\n`;
+  if (userPhone) msg += `Teléfono cliente: ${userPhone}\n`;
+  if (gm) msg += `Ubicación: ${gm}\n`;
+  if (notes) msg += `Notas: ${notes}\n`;
+  msg += `\nPrecio unitario: $3.50\nTotal estimado: $${(3.5 * Number(qty)).toFixed(2)}`;
+
+  // encode
+  const text = encodeURIComponent(msg);
+
+  // url WhatsApp (usa wa.me para compatibilidad)
+  const waUrl = `https://wa.me/${YOUR_PHONE}?text=${text}`;
+
+  // abrir en nueva pestaña (o en app si está en móvil)
+  window.open(waUrl, '_blank');
+});
+</script>
+</body>
+</html>
